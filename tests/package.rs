@@ -159,6 +159,23 @@ async fn reading_sends_parameters_in_the_address_and_no_idempotency_key(_app: Ap
     });
 }
 
+#[laravel::test(app = create)]
+async fn an_id_that_would_make_another_request_is_never_sent(_app: Application) {
+    let http = client::fake().with("*", json!({ "object": "list", "data": [] }));
+    let stripe = stripe::client().await.expect("a client");
+
+    for id in ["..", ".", ""] {
+        let error = stripe
+            .customers()
+            .list_balance_transactions(id, ())
+            .await
+            .expect_err("no request");
+
+        assert!(matches!(error, Error::Invalid(_)), "{id:?}: {error}");
+    }
+    http.assert_nothing_sent();
+}
+
 #[laravel::test(app = for_a_platform)]
 async fn a_platform_acts_for_its_accounts_with_its_own_version_and_keys(_app: Application) {
     let http = client::fake().with("*", json!({ "id": "re_1" }));

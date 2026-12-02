@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented here. The package follows [semantic versioning](https://semver.org).
 
+## 1.0.1
+
+Security fixes from an audit of the package, and the first version numbered as stable.
+
+- An ID of `..`, `.`, or nothing made a nested call another request: `customers().list_balance_transactions("..", ())` asked for every customer's transactions. Such a call now fails with the new `Error::Invalid` and nothing is sent.
+- A webhook's body is signed once, however many signatures its header holds, and only the first eight are compared. Before, a sender without the secret could have the body hashed thousands of times.
+- `webhook::verify` refuses an empty signing secret.
+- `is_live` treats every key that isn't a test key as live, so writes by agents stay refused for a key of an unknown kind.
+- The generator refuses a description whose paths, names, or version hold anything but plain characters, since they are written into source.
+
 ## 0.1.0
 
 - A method for every one of the 559 operations of Stripe's API, version `2026-11-18.endive`, written from Stripe's own description of it.

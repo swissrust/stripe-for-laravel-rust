@@ -22,6 +22,9 @@ pub enum Error {
     },
     /// A webhook's signature didn't check out. Answer it with a `400`, and do nothing else.
     Signature(String),
+    /// The call wasn't sent, because what it was given can't make the request it stands for,
+    /// such as `..` for an ID.
+    Invalid(String),
     /// The package isn't set up for what was asked, such as a missing key.
     Setup(String),
 }
@@ -123,7 +126,9 @@ impl fmt::Display for Error {
                 formatter,
                 "Stripe's answer to {request} couldn't be read: {source}"
             ),
-            Self::Signature(problem) | Self::Setup(problem) => formatter.write_str(problem),
+            Self::Signature(problem) | Self::Setup(problem) | Self::Invalid(problem) => {
+                formatter.write_str(problem)
+            }
         }
     }
 }

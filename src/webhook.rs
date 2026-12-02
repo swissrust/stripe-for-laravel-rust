@@ -133,6 +133,9 @@ pub fn verify(payload: &[u8], signature: &str, secret: &str, tolerance: Duration
     verify_at(payload, signature, secret, tolerance, now())
 }
 
+/// Stripe sends one signature for each of an endpoint's secrets, two while one is rolled.
+const MOST_SIGNATURES: usize = 8;
+
 fn verify_at(
     payload: &[u8],
     signature: &str,
@@ -152,18 +155,25 @@ fn verify_at(
     let timestamp =
         timestamp.ok_or_else(|| Error::Signature("The signature has no timestamp.".to_owned()))?;
 
-    // The comparison takes the same time wherever the signatures differ.
+    if secret.trim().is_empty() {
+        return Err(Error::Setup(
+            "A webhook can't be checked against an empty signing secret.".to_owned(),
+        ));
+    }
+
+    // Signed once, however many signatures the header holds: whoever sends it writes the
+    // header, and must not decide how often the body is hashed. Each comparison takes the same
+    // time wherever the signatures differ.
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC accepts keys of any length");
+    mac.update(timestamp.to_string().as_bytes());
+    mac.update(b".");
+    mac.update(payload);
     let matches = candidates
         .iter()
+        .take(MOST_SIGNATURES)
         .filter_map(|candidate| bytes_of(candidate))
-        .any(|candidate| {
-            let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes())
-                .expect("HMAC accepts keys of any length");
-            mac.update(timestamp.to_string().as_bytes());
-            mac.update(b".");
-            mac.update(payload);
-            mac.verify_slice(&candidate).is_ok()
-        });
+        .any(|candidate| mac.clone().verify_slice(&candidate).is_ok());
     if !matches {
         return Err(Error::Signature("The webhook's signature doesn't match. It wasn't sent by Stripe, or the signing secret is another endpoint's.".to_owned()));
     }
@@ -300,5 +310,26 @@ mod tests {
         let both = signed.replace(",v1=", ",v1=00ff,v1=");
 
         assert!(verify_at(PAYLOAD, &both, SECRET, FIVE_MINUTES, 1000).is_ok());
+    }
+
+    #[test]
+    fn only_the_first_few_signatures_are_looked_at() {
+        let signed = sign_at(PAYLOAD, SECRET, 1000);
+        let buried = signed.replace(
+            ",v1=",
+            &format!("{},v1=", ",v1=00ff".repeat(MOST_SIGNATURES)),
+        );
+
+        assert!(verify_at(PAYLOAD, &buried, SECRET, FIVE_MINUTES, 1000).is_err());
+    }
+
+    #[test]
+    fn an_empty_secret_checks_nothing() {
+        let signed = sign_at(PAYLOAD, "", 1000);
+
+        assert!(matches!(
+            verify_at(PAYLOAD, &signed, "", FIVE_MINUTES, 1000),
+            Err(Error::Setup(_))
+        ));
     }
 }

@@ -49,9 +49,19 @@ def load():
     for path, methods in spec["paths"].items():
         for verb, operation in methods.items():
             if verb in ("get", "post", "delete"):
+                plain(path, "path", r"(/[A-Za-z0-9_.{}\-]+)+")
                 operations.append({"verb": verb, "path": path, "spec": operation, "called": called[(verb, path)]})
 
     return spec, operations
+
+
+def plain(text, what, allowed=r"[A-Za-z0-9_.\-]+"):
+    """The description is downloaded, and what it says ends up in Rust source. Anything written
+    into a string, a name or a comment has to be made of harmless characters, or nothing is
+    generated."""
+    if not re.fullmatch(allowed, text):
+        sys.exit(f"The description holds a {what} that can't be written into source: {text!r}")
+    return text
 
 
 def segments(path):
@@ -143,7 +153,7 @@ def describe(operation):
     if operation["uploads"]:
         names = [name for name in names if name != "file"]
         required = [name for name in required if name != "file"]
-    operation["parameters"] = names
+    operation["parameters"] = [plain(name, "parameter name", r"[A-Za-z0-9_.\[\]\-]+") for name in names]
     operation["required"] = required
 
     text = html.unescape(re.sub(r"<[^>]+>", " ", spec.get("description", "")))
@@ -151,7 +161,7 @@ def describe(operation):
     text = re.sub(r"\s+([.,;:)])", r"\1", text)
     sentence = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0] if text else ""
     if not sentence:
-        sentence = spec.get("summary", "") or f"{operation['verb'].upper()} {operation['path']}"
+        sentence = re.sub(r"\s+", " ", spec.get("summary", "")).strip() or f"{operation['verb'].upper()} {operation['path']}"
     sentence = re.sub(r"https?://\S+", lambda found: f"<{found.group(0).rstrip('.,)')}>", sentence)
     operation["summary"] = sentence.replace("[", "\\[").replace("]", "\\]").replace("`", "'")
 
@@ -230,7 +240,7 @@ def write_api(spec, by_service):
     source += "use crate::client::Stripe;\n\n"
     source += "".join(f"mod {service};\n" for service in by_service) + "\n"
     source += "".join(f"pub use {service}::{type_name(service)};\n" for service in by_service)
-    source += f'\n/// The version of Stripe\'s API these operations were written from.\npub const API_VERSION: &str = "{spec["info"]["version"]}";\n\n'
+    source += f'\n/// The version of Stripe\'s API these operations were written from.\npub const API_VERSION: &str = "{plain(spec["info"]["version"], "version")}";\n\n'
     source += "impl Stripe {\n"
     source += "\n\n".join(
         f"    /// `{operations[0]['root']}`: {len(operations)} {'operation' if len(operations) == 1 else 'operations'}.\n"
@@ -355,6 +365,8 @@ def main():
         describe(operation)
         by_service[operation["service"]].append(operation)
     by_service = dict(sorted(by_service.items()))
+    for service in by_service:
+        plain(service, "service name", r"[a-z][a-z0-9_]*")
 
     write_api(spec, by_service)
     write_tests(by_service)

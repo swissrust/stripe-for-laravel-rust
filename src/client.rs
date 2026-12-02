@@ -136,7 +136,7 @@ impl Stripe {
 
     /// Whether the key is a live key, which moves real money.
     pub fn is_live(&self) -> bool {
-        self.inner.secret.starts_with("sk_live_") || self.inner.secret.starts_with("rk_live_")
+        !(self.inner.secret.starts_with("sk_test_") || self.inner.secret.starts_with("rk_test_"))
     }
 
     /// The API version requests are made with.
@@ -226,6 +226,11 @@ impl Stripe {
                 .clone()
                 .unwrap_or_else(|| laravel::str::uuid().to_string())
         });
+        if !stays_in_place(path) {
+            return Err(Error::Invalid(format!(
+                "{method} {path} wasn't sent: an ID in it is empty, `.` or `..`, which would make it another request."
+            )));
+        }
         let mut attempt = 0;
 
         loop {
@@ -342,6 +347,14 @@ fn error_of(answer: &Response, method: &Method, path: &str) -> Error {
         request_id: answer.header("request-id").map(ToOwned::to_owned),
         body,
     }))
+}
+
+/// Whether every segment of a path stays where it is. An empty one, `.`, and `..` don't: a URL
+/// drops them, and `/v1/customers/../balance_transactions` is a request for every customer's.
+fn stays_in_place(path: &str) -> bool {
+    path.trim_start_matches('/')
+        .split('/')
+        .all(|segment| !matches!(segment, "" | "." | ".."))
 }
 
 /// Writes an ID into a path so that it stays one segment, whatever it holds.
