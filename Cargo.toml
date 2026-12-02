@@ -1,0 +1,25 @@
+[package]
+name = "stripe-for-laravel-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "The whole Stripe API for Laravel for Rust applications: payments, customers, subscriptions, invoices, Connect, and every other resource, with verified webhooks, idempotent retries, and pagination."
+license = "MIT"
+repository = "https://github.com/swissrust/stripe-for-laravel-rust"
+homepage = "https://crates.io/crates/stripe-for-laravel-rust"
+readme = "README.md"
+keywords = ["laravel", "stripe", "payments", "billing", "api"]
+categories = ["web-programming", "api-bindings"]
+include = ["src/**", "skills/**", "Cargo.toml", "README.md", "LICENSE.md", "CHANGELOG.md"]
+
+[lib]
+name = "stripe"
+
+[dependencies]
+hmac = "0.13"
+laravel-rust = { version = "0.1", default-features = false }
+mcp-for-laravel-rust = "0.1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tokio = { version = "1", features = ["time"] }
