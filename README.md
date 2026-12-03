@@ -226,6 +226,8 @@ With [MCP for Laravel Rust](https://crates.io/crates/mcp-for-laravel-rust) insta
 | `stripe_get` | Reads: any documented `GET`. |
 | `stripe_write` | Changes: any documented `POST` or `DELETE`. Only offered with `MCP_ALLOW_WRITES=true`. |
 
+A caller with a token of its own (`MCP_TOKENS`) needs an ability for these tools: `stripe.read` for `stripe_operations`, `stripe_get`; `stripe.write` for `stripe_write`. The owner of `MCP_TOKEN` and `mcp:serve` at the terminal may call them all.
+
 They are off by default, because a Stripe account holds your customers and their payments. Three things have to be decided on purpose before an agent can move money: `STRIPE_MCP`, `MCP_ALLOW_WRITES`, and, with a live key, `STRIPE_MCP_LIVE_WRITES`. An agent can only ask for operations Stripe documents, never for another address. Give it a restricted key.
 
 The package also ships a skill that teaches agents to write code with it. `laravel mcp:install` installs it.

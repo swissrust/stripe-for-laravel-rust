@@ -20,6 +20,7 @@ pub(crate) fn register() {
              to pass to stripe_get or stripe_write.",
         )
         .optional_text("search", "Words to look for in the operation's name, path, and description, such as `refund create`.")
+        .requires("stripe.read")
         .handle(|arguments| async move { Ok(operations(arguments["search"].as_str().unwrap_or_default())) }),
     );
 
@@ -36,6 +37,7 @@ pub(crate) fn register() {
             json!({ "type": "object", "description": "Parameters, such as `{\"customer\": \"cus_123\", \"limit\": 50, \"expand\": [\"data.customer\"]}`." }),
             false,
         )
+        .requires("stripe.read")
         .handle(|arguments| async move {
             let path = arguments["path"].as_str().unwrap_or_default();
             let operation = known("GET", path)?;
@@ -61,6 +63,7 @@ pub(crate) fn register() {
         .text("path", "The path, with its IDs filled in, such as `/v1/refunds`.")
         .argument("params", json!({ "type": "object", "description": "Parameters, under the names Stripe documents." }), false)
         .optional_text("idempotency_key", "A key that makes sending the same change twice do it once.")
+        .requires("stripe.write")
         .handle(|arguments| async move {
             let method = arguments["method"].as_str().unwrap_or_default().to_ascii_uppercase();
             let path = arguments["path"].as_str().unwrap_or_default();
