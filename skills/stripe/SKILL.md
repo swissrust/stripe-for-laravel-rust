@@ -154,4 +154,12 @@ app.post("/api/stripe/webhook")
 
 ## MCP tools
 
-With `mcp::McpServiceProvider` registered and `STRIPE_MCP=true`: `stripe_operations` (find an operation's path by words), `stripe_get` (any documented `GET`, lists cut to 20 unless `limit` is given), and with `MCP_ALLOW_WRITES=true`, `stripe_write` (`POST` or `DELETE`; on a live key only with `STRIPE_MCP_LIVE_WRITES=true`). They are for looking at the account while you work, not for the application's own code.
+With `mcp::McpServiceProvider` registered and `STRIPE_MCP=true`:
+
+| Tool | Arguments | |
+| --- | --- | --- |
+| `stripe_operations` | `search` (words, all must match) | `operations`, 40 at most, each with `method`, `path`, and `summary`, and `total`, the number of operations there are |
+| `stripe_get` | `path` (IDs filled in, such as `/v1/customers/cus_123`), `params` (an object) | Any documented `GET`. Stripe's object as it is. Lists are cut to 20 unless `params` has `limit` |
+| `stripe_write` | `method` (`POST` or `DELETE`), `path`, `params`, `idempotency_key` | Stripe's object as it is. Only offered with `MCP_ALLOW_WRITES=true`; on a live key only with `STRIPE_MCP_LIVE_WRITES=true` |
+
+A path that isn't a documented operation is refused, and so are file uploads and PDFs. An error of Stripe comes back as the tool's error, such as `Stripe answered GET /v1/customers/cus_x with status 404: No such customer: 'cus_x'`. A caller with a token of its own needs the ability `stripe.read` for the first two and `stripe.write` for the third. The tools are for looking at the account while you work, not for the application's own code.

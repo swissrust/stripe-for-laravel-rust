@@ -317,9 +317,11 @@ With [MCP for Laravel Rust](https://crates.io/crates/mcp-for-laravel-rust) insta
 
 | Tool | |
 | --- | --- |
-| `stripe_operations` | Finds operations of the API. |
-| `stripe_get` | Reads: any documented `GET`. |
-| `stripe_write` | Changes: any documented `POST` or `DELETE`. Only offered with `MCP_ALLOW_WRITES=true`. |
+| `stripe_operations` | Finds operations of the API by the words in `search`. Answers with up to 40 `operations`, each with `method`, `path`, and `summary`. |
+| `stripe_get` | Reads: any documented `GET`, by its `path` and `params`. Lists are cut to 20 results unless `params` has a `limit`. |
+| `stripe_write` | Changes: any documented `POST` or `DELETE`, by its `method`, `path`, and `params`, with an optional `idempotency_key`. Only offered with `MCP_ALLOW_WRITES=true`. |
+
+`stripe_get` and `stripe_write` answer with the object Stripe sent, or with Stripe's error message.
 
 A caller with a token of its own (`MCP_TOKENS`) needs an ability for these tools: `stripe.read` for `stripe_operations`, `stripe_get`; `stripe.write` for `stripe_write`. The owner of `MCP_TOKEN` and `mcp:serve` at the terminal may call them all.
 
